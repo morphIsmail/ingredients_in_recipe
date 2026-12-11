@@ -34,6 +34,13 @@ const elements = {
   calculateError: document.getElementById('calculate_error'),
   ratioType: document.getElementById('how_many_times_to_change'),
   ratioValue: document.getElementById('how_many_times'),
+  anchorForm: document.getElementById('anchor_form'),
+  anchorIngredient: document.getElementById('anchor_ingredient'),
+  anchorQuantity: document.getElementById('anchor_quantity'),
+  anchorUnit: document.getElementById('anchor_unit'),
+  anchorCalculateBtn: document.getElementById('anchor_calculate_btn'),
+  anchorHint: document.getElementById('anchor_hint'),
+  anchorError: document.getElementById('anchor_error'),
   recipeName: document.getElementById('recipe_name'),
   resultStatus: document.getElementById('result_status'),
   modifiedRecipe: document.getElementById('modified_recipe_body'),
@@ -47,6 +54,7 @@ const state = {
   ingredients: [],
   nextIngredientId: 1,
   result: null,
+  resultSource: null,
   resultIsStale: false
 };
 
@@ -93,15 +101,13 @@ function toggleTheme() {
   }
 }
 
-function scaleIngredients(ingredients, operation, ratio) {
+function scaleIngredients(ingredients, scaleQuantity) {
   return ingredients.map(ingredient => {
-    const { quantity } = ingredient;
-    if (quantity === null) {
+    if (ingredient.quantity === null) {
       return ingredient;
     }
 
-    const scaledQuantity = operation === 'divide' ? quantity / ratio : quantity * ratio;
-    return { ...ingredient, quantity: scaledQuantity };
+    return { ...ingredient, quantity: scaleQuantity(ingredient) };
   });
 }
 
@@ -164,14 +170,57 @@ function clearCopyFeedback() {
   elements.copyText.value = '';
 }
 
-function invalidateResult() {
-  clearCopyFeedback();
-
-  if (state.result) {
-    state.resultIsStale = true;
-    elements.copyBtn.disabled = true;
-    elements.resultStatus.textContent = 'Результат устарел. Нажмите «Вычислить» ещё раз.';
+function invalidateResult(source = state.resultSource) {
+  if (!state.result || state.resultSource !== source) {
+    return;
   }
+
+  clearCopyFeedback();
+  state.resultIsStale = true;
+  elements.copyBtn.disabled = true;
+  elements.resultStatus.textContent = 'Результат устарел. Пересчитайте рецепт.';
+}
+
+function getAnchorIngredient() {
+  const id = Number(elements.anchorIngredient.value);
+  return state.ingredients.find(ingredient => ingredient.id === id && ingredient.quantity !== null);
+}
+
+function updateAnchorQuantity(ingredient) {
+  elements.anchorQuantity.disabled = !ingredient;
+  elements.anchorCalculateBtn.disabled = !ingredient;
+  elements.anchorUnit.textContent = ingredient?.unit ?? '';
+  elements.anchorUnit.hidden = !ingredient;
+}
+
+function updateIngredientLists() {
+  renderRecipeList(elements.originalRecipe, state.ingredients, formatIngredient, true);
+
+  const selectedId = elements.anchorIngredient.value;
+  const options = state.ingredients.map(ingredient => {
+    const option = new Option(formatIngredient(ingredient), ingredient.id);
+    option.disabled = ingredient.quantity === null;
+    return option;
+  });
+  const hasChoices = options.some(option => !option.disabled);
+  const placeholder = new Option('Выберите ингредиент', '');
+  elements.anchorIngredient.replaceChildren(placeholder, ...options);
+  elements.anchorIngredient.disabled = !hasChoices;
+  elements.anchorHint.textContent = hasChoices
+    ? 'Ингредиенты «по вкусу» сохраняются в рецепте.'
+    : 'Добавьте ингредиент с количеством больше нуля.';
+
+  elements.anchorIngredient.value = selectedId;
+  const selected = getAnchorIngredient();
+  if (!selected) {
+    elements.anchorIngredient.value = '';
+    elements.anchorQuantity.value = '';
+  }
+  updateAnchorQuantity(selected);
+
+  elements.calculateError.textContent = '';
+  elements.anchorError.textContent = '';
+  invalidateResult();
 }
 
 function addIngredient(event) {
@@ -202,9 +251,7 @@ function addIngredient(event) {
     unit: elements.itemType.value
   });
 
-  renderRecipeList(elements.originalRecipe, state.ingredients, formatIngredient, true);
-  elements.calculateError.textContent = '';
-  invalidateResult();
+  updateIngredientLists();
   elements.ingredientError.textContent = '';
   elements.itemName.value = '';
   elements.itemCount.value = '';
@@ -219,9 +266,7 @@ function removeIngredient(event) {
 
   const id = Number(button.dataset.ingredientId);
   state.ingredients = state.ingredients.filter(ingredient => ingredient.id !== id);
-  renderRecipeList(elements.originalRecipe, state.ingredients, formatIngredient, true);
-  elements.calculateError.textContent = '';
-  invalidateResult();
+  updateIngredientLists();
   elements.itemName.focus();
 }
 
@@ -230,29 +275,64 @@ function calculateRecipe(event) {
   const ratio = elements.ratioValue.valueAsNumber;
 
   if (state.ingredients.length === 0) {
-    invalidateResult();
+    invalidateResult('factor');
     showError(elements.calculateError, 'Добавьте хотя бы один ингредиент.', elements.itemName);
     return;
   }
 
   if (!Number.isFinite(ratio) || ratio < 1) {
-    invalidateResult();
+    invalidateResult('factor');
     showError(elements.calculateError, 'Введите конечное число от 1.', elements.ratioValue);
     return;
   }
 
-  const result = scaleIngredients(state.ingredients, elements.ratioType.value, ratio);
+  const divide = elements.ratioType.value === 'divide';
+  const result = scaleIngredients(state.ingredients, ({ quantity }) => divide ? quantity / ratio : quantity * ratio);
+  showResult(result, 'factor', elements.calculateError, elements.ratioValue);
+}
+
+function calculateByIngredient(event) {
+  event.preventDefault();
+  const ingredient = getAnchorIngredient();
+  if (!ingredient) {
+    invalidateResult('ingredient');
+    showError(elements.anchorError, 'Выберите ингредиент с количеством больше нуля.', elements.anchorIngredient);
+    return;
+  }
+
+  const target = elements.anchorQuantity.valueAsNumber;
+  if (!Number.isFinite(target) || target <= 0) {
+    invalidateResult('ingredient');
+    showError(elements.anchorError, 'Введите фактическое количество больше нуля.', elements.anchorQuantity);
+    return;
+  }
+
+  const ratio = target / ingredient.quantity;
+  if (!Number.isFinite(ratio) || ratio <= 0) {
+    invalidateResult('ingredient');
+    showError(elements.anchorError, 'Пропорция выходит за пределы допустимых чисел. Измените количество.', elements.anchorQuantity);
+    return;
+  }
+
+  const result = scaleIngredients(state.ingredients, ({ quantity }) => (
+    quantity === ingredient.quantity ? target : quantity * ratio
+  ));
+  showResult(result, 'ingredient', elements.anchorError, elements.anchorQuantity);
+}
+
+function showResult(result, source, errorElement, field) {
   if (result.some(({ quantity }) => quantity !== null && (!Number.isFinite(quantity) || quantity === 0))) {
-    invalidateResult();
-    showError(elements.calculateError, 'Результат выходит за пределы допустимых чисел. Измените коэффициент.', elements.ratioValue);
+    invalidateResult(source);
+    showError(errorElement, 'Результат выходит за пределы допустимых чисел. Измените введённое значение.', field);
     return;
   }
 
   state.result = result;
+  state.resultSource = source;
   state.resultIsStale = false;
   renderRecipeList(elements.modifiedRecipe, result, formatCalculatedIngredient);
-  elements.calculateError.textContent = '';
-  elements.resultStatus.textContent = 'Рецепт рассчитан.';
+  errorElement.textContent = '';
+  elements.resultStatus.textContent = source === 'ingredient' ? 'Рецепт рассчитан по ингредиенту.' : 'Рецепт рассчитан.';
   elements.copyBtn.disabled = false;
   clearCopyFeedback();
 }
@@ -305,7 +385,17 @@ function init() {
   elements.calculateForm.addEventListener('submit', calculateRecipe);
   elements.calculateForm.addEventListener('input', () => {
     elements.calculateError.textContent = '';
-    invalidateResult();
+    invalidateResult('factor');
+  });
+  elements.anchorForm.addEventListener('submit', calculateByIngredient);
+  elements.anchorForm.addEventListener('input', event => {
+    if (event.target === elements.anchorIngredient) {
+      elements.anchorQuantity.value = '';
+      updateAnchorQuantity(getAnchorIngredient());
+    }
+
+    elements.anchorError.textContent = '';
+    invalidateResult('ingredient');
   });
   elements.recipeName.addEventListener('input', clearCopyFeedback);
   elements.copyBtn.addEventListener('click', copyRecipe);

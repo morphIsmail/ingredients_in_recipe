@@ -36,6 +36,7 @@
                   <li class="list-group-item">Заполните название, количество и единицу измерения для ингредиента, нажмите кнопку "Добавить". Если количество не заполнять или установить равным нулю, то получится значение - по вкусу.</li>
                   <li class="list-group-item">Если нужно удалить ингредиент, то нажмите на значок удаления ингредиента, который добавили ранее.</li>
                   <li class="list-group-item">Выберите, уменьшить или увеличить количество ингредиентов, и введите коэффициент от 1. Нажмите «Вычислить». После изменения состава или параметров расчёта вычислите результат снова.</li>
+                  <li class="list-group-item">Если известно фактическое количество одного ингредиента, используйте раздел «Изменить рецепт по ингредиенту». Выберите его из списка и введите своё количество в той же единице измерения.</li>
                   <li class="list-group-item">При желании заполните поле «Название рецепта».</li>
                   <li class="list-group-item">Можно сделать скриншот готового результата или скопировать его в буфер обмена.</li>
                   <li class="list-group-item">Если нашли ошибку в тексте или работе программы, а также с вопросами и пожеланиями о данном инструменте, пожалуйста <a href="mailto:ismail_2016@mail.ru?subject=Калькулятор ингредиентов в рецепте">напишите автору</a>.</li>
@@ -98,6 +99,26 @@
               <input id="how_many_times" type="number" min="1" step="any" value="4" class="form-control mb-2" required aria-describedby="calculate_error">
               <button id="calculate_btn" type="submit" class="btn btn-primary">Вычислить</button>
               <div id="calculate_error" class="small text-danger" role="alert"></div>
+            </form>
+          </div>
+        </div>
+
+        <div class="card mb-4">
+          <div class="card-body">
+            <h2 class="h5 mb-3">Изменить рецепт по ингредиенту</h2>
+            <form id="anchor_form" novalidate>
+              <label for="anchor_ingredient" class="form-label">Ингредиент для пересчёта</label>
+              <select id="anchor_ingredient" class="form-select" required disabled aria-describedby="anchor_hint anchor_error">
+                <option value="">Выберите ингредиент</option>
+              </select>
+              <div id="anchor_hint" class="form-text mb-2">Выберите ингредиент с указанным количеством.</div>
+              <label for="anchor_quantity" class="form-label">Фактическое количество</label>
+              <div class="input-group mb-2">
+                <input id="anchor_quantity" type="number" step="any" class="form-control" required disabled aria-describedby="anchor_unit anchor_error">
+                <span id="anchor_unit" class="input-group-text" hidden></span>
+              </div>
+              <button id="anchor_calculate_btn" type="submit" class="btn btn-primary" disabled>Пересчитать по ингредиенту</button>
+              <div id="anchor_error" class="small text-danger" role="alert"></div>
             </form>
           </div>
         </div>
