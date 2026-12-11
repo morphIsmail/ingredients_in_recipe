@@ -19,7 +19,7 @@
       <div class="col">
         
         <!-- Заголовок и краткое описание -->
-        <h2 class="text-center display-6">Увеличить или уменьшить ингредиенты в рецепте</h2>
+        <h1 class="text-center display-6">Увеличить или уменьшить ингредиенты в рецепте</h1>
         <p class="text-center fw-medium mb-4">Онлайн калькулятор поможет увеличить или уменьшить количество ингредиентов в рецепте.</p>
 
         <!-- Инструкция -->
@@ -35,9 +35,9 @@
                 <ul class="list-group">
                   <li class="list-group-item">Заполните название, количество и единицу измерения для ингредиента, нажмите кнопку "Добавить". Если количество не заполнять или установить равным нулю, то получится значение - по вкусу.</li>
                   <li class="list-group-item">Если нужно удалить ингредиент, то нажмите на значок удаления ингредиента, который добавили ранее.</li>
-                  <li class="list-group-item">Выберите уменьшить или увеличить количество ингредиентов и введите во сколько раз. Нажмите кнопку "Вычислить", чтобы получить новый рецепт.</li>
-                  <li class="list-group-item">Введите название рецепта нажав на заголовок с соответствующим текстом.</li>
-                  <li class="list-group-item">Можно сделать скриншот готового результата или скопировть в буфер обмена.</li>
+                  <li class="list-group-item">Выберите, уменьшить или увеличить количество ингредиентов, и введите коэффициент от 1. Нажмите «Вычислить». После изменения состава или параметров расчёта вычислите результат снова.</li>
+                  <li class="list-group-item">При желании заполните поле «Название рецепта».</li>
+                  <li class="list-group-item">Можно сделать скриншот готового результата или скопировать его в буфер обмена.</li>
                   <li class="list-group-item">Если нашли ошибку в тексте или работе программы, а также с вопросами и пожеланиями о данном инструменте, пожалуйста <a href="mailto:ismail_2016@mail.ru?subject=Калькулятор ингредиентов в рецепте">напишите автору</a>.</li>
                   <li class="list-group-item"><a href="https://github.com/morphIsmail/ingredients_in_recipe">Код и инструкция на GitHub</a></li>
                 </ul>
@@ -49,31 +49,37 @@
         <!-- Настройки приложения -->
         <div class="card mb-4">
           <div class="card-body">
-            <h3 class="h5 mb-3">Настройки</h3>
-            <div class="btn-group" role="group" aria-label="Font Size">
-              <button id="decrease_fs_btn" type="button" class="btn btn-primary"><i class="bi bi-dash-circle"></i></button>
-              <button id="increase_fs_btn" type="button" class="btn btn-primary"><i class="bi bi-plus-circle"></i></button>
+            <h2 class="h5 mb-3">Настройки</h2>
+            <div class="btn-group" role="group" aria-label="Размер текста">
+              <button id="decrease_fs_btn" type="button" class="btn btn-primary" aria-label="Уменьшить размер текста"><i class="bi bi-dash-circle" aria-hidden="true"></i></button>
+              <button id="increase_fs_btn" type="button" class="btn btn-primary" aria-label="Увеличить размер текста"><i class="bi bi-plus-circle" aria-hidden="true"></i></button>
             </div>
-            <button class="btn btn-outline-primary" id="change_theme_btn">Тема</button>
+            <button class="btn btn-outline-primary" id="change_theme_btn" type="button" aria-label="Включить тёмную тему"><i class="bi bi-moon-stars-fill" aria-hidden="true"></i></button>
           </div>
         </div>
         
         <!-- Добавить ингредиенты -->
         <div class="card mb-4">
           <div class="card-body">
-            <h3 class="h5 mb-3">Ингредиенты</h3>
-            <input id="item_name" type="text" placeholder="Название" class="form-control mb-2">
-            <input id="item_count" type="number" placeholder="Кол-во" class="form-control mb-2">
-            <select id="item_type" class="form-select mb-2">
-              <option value="г.">г.</option>
-              <option value="кг.">кг.</option>
-              <option value="мл.">мл.</option>
-              <option value="л.">л.</option>
-              <option value="ч. л.">ч. л.</option>
-              <option value="ст. л.">ст. л.</option>
-              <option value="шт.">шт.</option>
-            </select>
-            <button id="add_btn" class="btn btn-primary mb-3">Добавить</button>    
+            <h2 class="h5 mb-3">Ингредиенты</h2>
+            <form id="ingredient_form" class="mb-3" novalidate>
+              <label for="item_name" class="form-label">Название ингредиента</label>
+              <input id="item_name" type="text" class="form-control mb-2" required aria-describedby="ingredient_error">
+              <label for="item_count" class="form-label">Количество</label>
+              <input id="item_count" type="number" min="0" step="any" placeholder="По вкусу" class="form-control mb-2" aria-describedby="ingredient_error">
+              <label for="item_type" class="form-label">Единица измерения</label>
+              <select id="item_type" class="form-select mb-2">
+                <option value="г.">г.</option>
+                <option value="кг.">кг.</option>
+                <option value="мл.">мл.</option>
+                <option value="л.">л.</option>
+                <option value="ч. л.">ч. л.</option>
+                <option value="ст. л.">ст. л.</option>
+                <option value="шт.">шт.</option>
+              </select>
+              <button id="add_btn" type="submit" class="btn btn-primary">Добавить</button>
+              <div id="ingredient_error" class="small text-danger" role="alert"></div>
+            </form>
             <ul class="list-group list-group-flush" id="original_recipe"></ul>
           </div>
         </div>
@@ -81,42 +87,38 @@
         <!-- Изменить рецепт -->
         <div class="card mb-4">
           <div class="card-body">
-            <h3 class="h5 mb-3">Изменить рецепт</h3>
-            <select id="how_many_times_to_change" class="form-select mb-2">
-              <option value="1">Уменьшить во сколько раз</option>
-              <option value="2">Увеличить во сколько раз</option>
-            </select>
-            <input id="how_many_times" type="number" placeholder="4" value="4" class="form-control mb-2">
-            <button id="calculate_btn" class="btn btn-primary mb-3">Вычислить</button>
+            <h2 class="h5 mb-3">Изменить рецепт в несколько раз</h2>
+            <form id="calculate_form" novalidate>
+              <label for="how_many_times_to_change" class="form-label">Действие</label>
+              <select id="how_many_times_to_change" class="form-select mb-2">
+                <option value="divide">Уменьшить</option>
+                <option value="multiply">Увеличить</option>
+              </select>
+              <label for="how_many_times" class="form-label">Во сколько раз</label>
+              <input id="how_many_times" type="number" min="1" step="any" value="4" class="form-control mb-2" required aria-describedby="calculate_error">
+              <button id="calculate_btn" type="submit" class="btn btn-primary">Вычислить</button>
+              <div id="calculate_error" class="small text-danger" role="alert"></div>
+            </form>
           </div>
         </div>
 
         <!-- Измененный рецепт -->
         <div class="card mb-4">
           <div class="card-body">
-            <div id="modified_recipe" class="mb-3">
-              <h3 id="recipe_name" class="h5 mb-3">Название рецепта</h3>
-              <ul id="modified_recipe_body" class="list-group list-group-flush"></ul>
+            <h2 class="h5 mb-3">Изменённый рецепт</h2>
+            <label for="recipe_name" class="form-label">Название рецепта</label>
+            <input id="recipe_name" type="text" class="form-control mb-3">
+            <p id="result_status" class="small text-body-secondary" role="status">Добавьте ингредиенты и нажмите «Вычислить».</p>
+            <ul id="modified_recipe_body" class="list-group list-group-flush mb-3"></ul>
+            <button id="copy_btn" type="button" class="btn btn-primary" disabled><i class="bi bi-copy" aria-hidden="true"></i> Копировать рецепт</button>
+            <p id="copy_status" class="small mb-0" role="status"></p>
+            <div id="copy_fallback" class="mt-2" hidden>
+              <label for="copy_text" class="form-label">Текст рецепта</label>
+              <textarea id="copy_text" class="form-control" rows="5" readonly></textarea>
             </div>
-            <button id="copy_btn" class="btn btn-primary"><i class="bi bi-copy"></i></button>
           </div>
         </div>
 
-      </div>
-    </div>
-  </div>
-
-  <!-- Модальное окно для всплывающих предупреждений -->
-  <div class="modal" tabindex="-1" id="warning-modal">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title"></h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <p id="warning-modal-text">Предупреждение!</p>
-        </div>
       </div>
     </div>
   </div>
